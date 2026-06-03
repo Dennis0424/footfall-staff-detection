@@ -1,0 +1,435 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Staff Detection System — Solution Documentation</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: 'Segoe UI', Arial, sans-serif;
+    font-size: 11.5px;
+    color: #1a1a2e;
+    background: #fff;
+    padding: 28px 36px;
+    max-width: 860px;
+    margin: 0 auto;
+  }
+
+  /* HEADER */
+  .header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    border-bottom: 3px solid #0f3460;
+    padding-bottom: 10px;
+    margin-bottom: 16px;
+  }
+  .header h1 { font-size: 20px; color: #0f3460; font-weight: 700; }
+  .header .sub { font-size: 11px; color: #555; margin-top: 3px; }
+  .badge {
+    background: #0f3460;
+    color: white;
+    padding: 4px 10px;
+    border-radius: 4px;
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.5px;
+  }
+
+  /* SECTION */
+  h2 {
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    color: #0f3460;
+    border-left: 3px solid #e94560;
+    padding-left: 7px;
+    margin: 14px 0 8px 0;
+  }
+  p { line-height: 1.55; color: #333; margin-bottom: 6px; }
+
+  /* TWO COLUMN */
+  .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 6px; }
+  .three-col { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; margin-bottom: 6px; }
+
+  /* PIPELINE DIAGRAM */
+  .pipeline {
+    background: #f8f9fc;
+    border: 1px solid #dde3f0;
+    border-radius: 8px;
+    padding: 14px 18px;
+    margin: 10px 0;
+  }
+  .pipeline-row {
+    display: flex;
+    align-items: center;
+    gap: 0;
+    flex-wrap: wrap;
+  }
+  .p-box {
+    background: #0f3460;
+    color: white;
+    padding: 6px 10px;
+    border-radius: 5px;
+    font-size: 10px;
+    font-weight: 600;
+    text-align: center;
+    min-width: 90px;
+    line-height: 1.3;
+  }
+  .p-box.green { background: #16a34a; }
+  .p-box.red   { background: #e94560; }
+  .p-box.gray  { background: #64748b; }
+  .p-box.teal  { background: #0891b2; }
+  .arrow {
+    color: #0f3460;
+    font-size: 16px;
+    padding: 0 4px;
+    font-weight: bold;
+  }
+  .p-note {
+    font-size: 9.5px;
+    color: #666;
+    margin-top: 3px;
+    text-align: center;
+  }
+  .p-col { display: flex; flex-direction: column; align-items: center; }
+
+  /* METRICS */
+  .metric-card {
+    background: #f0f4ff;
+    border: 1px solid #c7d2fe;
+    border-radius: 8px;
+    padding: 10px 12px;
+    text-align: center;
+  }
+  .metric-val { font-size: 22px; font-weight: 700; color: #0f3460; }
+  .metric-label { font-size: 9.5px; color: #555; margin-top: 2px; }
+
+  /* CODE */
+  code {
+    background: #f1f5f9;
+    border: 1px solid #e2e8f0;
+    border-radius: 3px;
+    padding: 1px 5px;
+    font-size: 10.5px;
+    font-family: 'Consolas', monospace;
+    color: #e94560;
+  }
+  pre {
+    background: #1e293b;
+    color: #e2e8f0;
+    border-radius: 6px;
+    padding: 10px 12px;
+    font-size: 10px;
+    font-family: 'Consolas', monospace;
+    overflow-x: auto;
+    margin: 6px 0;
+    line-height: 1.5;
+  }
+  pre .c { color: #94a3b8; }
+  pre .k { color: #7dd3fc; }
+  pre .s { color: #86efac; }
+  pre .f { color: #fde68a; }
+
+  /* TABLE */
+  table { width: 100%; border-collapse: collapse; font-size: 10.5px; margin: 6px 0; }
+  th { background: #0f3460; color: white; padding: 5px 8px; text-align: left; font-weight: 600; }
+  td { padding: 4px 8px; border-bottom: 1px solid #e8ecf4; }
+  tr:nth-child(even) td { background: #f8f9fc; }
+
+  /* CALLOUT */
+  .callout {
+    background: #fef9c3;
+    border-left: 3px solid #f59e0b;
+    padding: 7px 10px;
+    border-radius: 0 5px 5px 0;
+    font-size: 10.5px;
+    margin: 8px 0;
+  }
+  .callout.blue {
+    background: #eff6ff;
+    border-color: #3b82f6;
+  }
+  .callout.green {
+    background: #f0fdf4;
+    border-color: #16a34a;
+  }
+
+  /* DETECTION VISUAL */
+  .frame-mock {
+    background: #111827;
+    border-radius: 8px;
+    padding: 12px;
+    position: relative;
+    height: 130px;
+    overflow: hidden;
+  }
+  .frame-label {
+    position: absolute;
+    top: 6px; left: 8px;
+    color: white;
+    font-size: 9px;
+    font-family: monospace;
+  }
+  .bbox {
+    position: absolute;
+    border: 2px solid #22c55e;
+    border-radius: 3px;
+  }
+  .bbox-label {
+    position: absolute;
+    top: -16px; left: 0;
+    background: #22c55e;
+    color: white;
+    font-size: 8px;
+    padding: 1px 4px;
+    border-radius: 2px;
+    white-space: nowrap;
+    font-family: monospace;
+  }
+  .person-blob {
+    position: absolute;
+    background: #374151;
+    border-radius: 50% 50% 40% 40%;
+  }
+
+  /* FOOTER */
+  .footer {
+    margin-top: 18px;
+    padding-top: 8px;
+    border-top: 1px solid #e2e8f0;
+    display: flex;
+    justify-content: space-between;
+    font-size: 9.5px;
+    color: #888;
+  }
+
+  .tag {
+    display: inline-block;
+    background: #e0e7ff;
+    color: #3730a3;
+    border-radius: 3px;
+    padding: 1px 6px;
+    font-size: 9.5px;
+    margin: 2px 2px 2px 0;
+    font-weight: 600;
+  }
+
+  @media print {
+    body { padding: 15px 20px; }
+    .page-break { page-break-before: always; }
+  }
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<div class="header">
+  <div>
+    <h1>Staff Detection &amp; Localisation System</h1>
+    <div class="sub">FootfallCam Top-Down 3D Sensor · Computer Vision Pipeline · YOLOv8 + Roboflow</div>
+  </div>
+  <div class="badge">SOLUTION DOC</div>
+</div>
+
+<!-- OVERVIEW -->
+<h2>Problem &amp; Approach</h2>
+<p>
+  Given a top-down 3D sensor video feed, the goal is to <strong>identify frames containing a staff member</strong>
+  (identifiable by their name tag badge) and output their <strong>XY floor coordinates per frame</strong>
+  for footfall analytics — distinguishing staff movement from customer movement.
+</p>
+
+<div class="callout blue">
+  <strong>Key insight:</strong> Standard person detectors (YOLOv8n, COCO-trained) fail on overhead/bird's-eye views
+  because they were trained on upright human images. A <em>tag-specific detector</em> running on the full frame
+  is more reliable — the badge is a distinctive, consistent visual marker regardless of camera angle.
+</div>
+
+<!-- PIPELINE -->
+<h2>Pipeline Architecture</h2>
+<div class="pipeline">
+  <div class="pipeline-row">
+    <div class="p-col">
+      <div class="p-box">sample.mp4<br><span style="font-weight:400;font-size:9px">Input Video</span></div>
+      <div class="p-note">Any resolution</div>
+    </div>
+    <div class="arrow">→</div>
+    <div class="p-col">
+      <div class="p-box teal">Frame<br>Extractor</div>
+      <div class="p-note">OpenCV<br>VideoCapture</div>
+    </div>
+    <div class="arrow">→</div>
+    <div class="p-col">
+      <div class="p-box green">YOLOv8n<br>Tag Detector</div>
+      <div class="p-note">best.pt (local)<br>Full frame</div>
+    </div>
+    <div class="arrow">→</div>
+    <div class="p-col">
+      <div class="p-box">Occlusion<br>Grace (±10f)</div>
+      <div class="p-note">Carry label<br>if tag hidden</div>
+    </div>
+    <div class="arrow">→</div>
+    <div class="p-col">
+      <div class="p-box red">Annotator</div>
+      <div class="p-note">OpenCV<br>draw + label</div>
+    </div>
+    <div class="arrow">→</div>
+    <div class="p-col">
+      <div class="p-box gray">CSV +<br>output.mp4</div>
+      <div class="p-note">Pandas<br>+ VideoWriter</div>
+    </div>
+  </div>
+</div>
+
+<!-- TWO COLUMN: Key Design + Visual Mock -->
+<div class="two-col">
+  <div>
+    <h2>Key Design Decisions</h2>
+    <table>
+      <tr><th>Decision</th><th>Reason</th></tr>
+      <tr><td><strong>Full-frame inference</strong></td><td>Cropped person regions return 0 predictions — model needs spatial context</td></tr>
+      <tr><td><strong>Disabled HSV fallback</strong></td><td>White-patch detector fires on floors/walls in full frame; too many false positives</td></tr>
+      <tr><td><strong>Local weights (best.pt)</strong></td><td>Roboflow API: ~500ms/frame → 15 min total. Local: ~90ms/frame → 2 min total</td></tr>
+      <tr><td><strong>Occlusion grace = 10f</strong></td><td>Staff may turn away briefly; carry last label to avoid flickering detections</td></tr>
+      <tr><td><strong>Normalized XY output</strong></td><td>Resolution-independent floor coordinates (0.0–1.0) for downstream analytics</td></tr>
+    </table>
+  </div>
+
+  <div>
+    <h2>Annotated Frame Output</h2>
+    <div class="frame-mock">
+      <div class="frame-label">Frame 0892</div>
+      <!-- simulated overhead blobs -->
+      <div class="person-blob" style="width:45px;height:55px;top:35px;left:60px;"></div>
+      <div class="person-blob" style="width:40px;height:50px;top:50px;left:180px;"></div>
+      <!-- staff bbox -->
+      <div class="bbox" style="top:28px;left:52px;width:60px;height:70px;">
+        <div class="bbox-label">Staff (0.74) xy(0.12,0.48)</div>
+      </div>
+      <!-- frame counter -->
+      <div style="position:absolute;bottom:6px;right:8px;color:#94a3b8;font-size:9px;font-family:monospace;">
+        960×720 · 30fps
+      </div>
+    </div>
+    <div style="font-size:9.5px;color:#555;margin-top:5px;">
+      <span style="color:#22c55e;font-weight:700;">■</span> Green box = staff detected &nbsp;
+      <span style="color:#ef4444;font-weight:700;">■</span> Red = non-staff &nbsp;
+      Confidence + normalised XY shown above box
+    </div>
+  </div>
+</div>
+
+<!-- TRAINING -->
+<h2>Model Training</h2>
+<div class="two-col">
+  <div>
+    <p>
+      Used the public <strong>Roboflow <code>staff-tag-detection</code></strong> dataset.
+      YOLOv8n was fine-tuned on a <strong>Google Colab T4 GPU</strong> (~20 min) since
+      CPU training would take ~22 hours for 50 epochs.
+    </p>
+    <table>
+      <tr><th>Split</th><th>Images</th></tr>
+      <tr><td>Train</td><td>2,790</td></tr>
+      <tr><td>Validation</td><td>200</td></tr>
+      <tr><td>Test</td><td>199</td></tr>
+    </table>
+    <div class="callout green" style="margin-top:8px;">
+      <strong>Classes:</strong> <code>staff</code> · <code>staff_tag</code><br>
+      <strong>Augmentations:</strong> flip, rotate ±30°, noise 5%, mosaic
+    </div>
+  </div>
+  <div>
+    <h2>Results on sample.mp4</h2>
+    <div class="three-col" style="margin-bottom:8px;">
+      <div class="metric-card">
+        <div class="metric-val">1341</div>
+        <div class="metric-label">Total Frames</div>
+      </div>
+      <div class="metric-card">
+        <div class="metric-val" style="color:#16a34a;">457</div>
+        <div class="metric-label">Staff Frames (34.1%)</div>
+      </div>
+      <div class="metric-card">
+        <div class="metric-val">335</div>
+        <div class="metric-label">First Seen (frame)</div>
+      </div>
+    </div>
+    <div class="metric-card" style="text-align:left;padding:8px 12px;">
+      <span class="tag">~2 min</span> Full video inference (local GPU)<br>
+      <span class="tag">~90ms</span> Per frame avg latency<br>
+      <span class="tag">mAP50 0.969</span> P:0.932 · R:0.949 · Colab T4
+    </div>
+  </div>
+</div>
+
+<!-- CODE HIGHLIGHT -->
+<h2>Core Detection Logic</h2>
+<pre><span class="k">def</span> <span class="f">detect_tag_roboflow</span>(frame, model):
+    <span class="c"># Run local YOLOv8 on full frame — no crops (model needs spatial context)</span>
+    results = model(frame, verbose=<span class="k">False</span>, conf=TAG_CONF_LOW)
+    detections = []
+    h, w = frame.shape[:<span class="s">2</span>]
+    <span class="k">for</span> box <span class="k">in</span> results[<span class="s">0</span>].boxes:
+        conf = <span class="f">float</span>(box.conf[<span class="s">0</span>])
+        x1, y1, x2, y2 = <span class="f">map</span>(<span class="f">int</span>, box.xyxy[<span class="s">0</span>].tolist())
+        detections.append({
+            <span class="s">"x_center"</span>: <span class="f">round</span>(((x1+x2)/<span class="s">2</span>) / w, <span class="s">4</span>),   <span class="c"># normalised 0.0–1.0</span>
+            <span class="s">"y_center"</span>: <span class="f">round</span>(((y1+y2)/<span class="s">2</span>) / h, <span class="s">4</span>),
+            <span class="s">"confidence"</span>: <span class="f">round</span>(conf, <span class="s">4</span>),
+            <span class="s">"bbox"</span>: (x1, y1, x2, y2)
+        })
+    <span class="k">return</span> detections</pre>
+
+<!-- TECH STACK + HOW TO RUN -->
+<div class="two-col">
+  <div>
+    <h2>Tech Stack</h2>
+    <table>
+      <tr><th>Component</th><th>Tool</th></tr>
+      <tr><td>Object Detection</td><td>YOLOv8n (Ultralytics)</td></tr>
+      <tr><td>Training Dataset</td><td>Roboflow staff-tag-detection v1</td></tr>
+      <tr><td>Training Platform</td><td>Google Colab (T4 GPU)</td></tr>
+      <tr><td>Video I/O</td><td>OpenCV</td></tr>
+      <tr><td>Output / Analytics</td><td>Pandas CSV</td></tr>
+      <tr><td>Language</td><td>Python 3.12</td></tr>
+    </table>
+  </div>
+  <div>
+    <h2>How to Run</h2>
+    <pre><span class="c"># Activate environment</span>
+<span class="f">cd</span> <span class="s">"d:/footfall cam"</span>
+.venv/Scripts/activate
+
+<span class="c"># Run on any video</span>
+<span class="f">python</span> detect_staff.py \
+  --input  sample.mp4 \
+  --output-video output.mp4 \
+  --output-csv   staff_detections.csv</pre>
+    <div class="callout" style="margin-top:6px;">
+      <strong>To test with a new video:</strong> replace <code>sample.mp4</code> with any
+      top-down video path. No retraining needed.
+    </div>
+  </div>
+</div>
+
+<!-- IMPROVEMENTS -->
+<h2>Potential Improvements</h2>
+<p>
+  <span class="tag">Re-ID Tracking</span> Add ByteTrack/BotSort to assign consistent staff IDs across the full video even when tag briefly exits frame.&nbsp;
+  <span class="tag">Heatmap Output</span> Aggregate XY positions into a floor heatmap to visualise staff movement patterns.&nbsp;
+  <span class="tag">Multi-Staff</span> Current pipeline supports multiple simultaneous detections — extend CSV schema with <code>staff_id</code> per detection.&nbsp;
+  <span class="tag">GPU Deployment</span> With CUDA, inference drops to ~5ms/frame for real-time processing.
+</p>
+
+<!-- FOOTER -->
+<div class="footer">
+  <span>Staff Detection System · FootfallCam Assignment</span>
+  <span>detect_staff.py · best.pt · Python 3.12 · YOLOv8n</span>
+</div>
+
+</body>
+</html>
